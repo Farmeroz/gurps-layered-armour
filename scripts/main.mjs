@@ -82,7 +82,13 @@ Hooks.once('ready', async () => {
   if (game.system.id !== 'gurps') return;
   const Base = globalThis.foundry?.appv1?.api?.Application ?? globalThis.Application;
   Editor = createEditorClass(Base);
-  game.modules.get(ID).api = Object.freeze({ open, openShields, command, getProfile: readProfile });
+  game.modules.get(ID).api = Object.freeze({
+    open,
+    openShields,
+    command,
+    getProfile: readProfile,
+    temporaryDR: true,
+  });
   registerMenus(open);
   Hooks.on('closeApplication', (app) => {
     app._armourHideHelp?.();
