@@ -1,4 +1,8 @@
-# GURPS Layered Armour 0.4.1
+# GURPS Layered Armour
+
+## 0.4.3 (Beta)
+
+Includes temporary DR from Buff & Effect Assistant at locations managed by Layered Armour. This beta uses the existing Foundry update channel. Back up the world before updating.
 
 ## Release 0.4.1
 

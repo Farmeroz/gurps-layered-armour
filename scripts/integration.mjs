@@ -12,6 +12,10 @@ import {
 } from './core.mjs';
 import { requireConditions, depletionPlan, applyDepletion } from './resources.mjs';
 
+function temporary(actor, where) {
+  const mod = globalThis.game?.modules?.get?.('gga-buff-effect-assistant');
+  return mod?.active ? (mod.api?.drModifier?.(actor, where) ?? 0) : 0;
+}
 const states = new WeakMap();
 const patched = Symbol.for('gurps-layered-armour.addPatched');
 function chinksEligible(calc) {
@@ -154,6 +158,7 @@ export function report(state) {
         multiplier,
         currentConditions,
         protectionFactor,
+        temporary(state.dialog.actor, where),
       ) ??
       scalarStackFor(
         sheetDR(state.dialog.actor, where, calc.damageType),
@@ -171,6 +176,7 @@ export function report(state) {
           multiplier,
           currentConditions,
           protectionFactor,
+          temporary(state.dialog.actor, location),
         );
       }
       if (!managedLargeArea) return null;
@@ -411,7 +417,16 @@ export function patchADD(NativeADD, openEditor) {
       const conditions = requireConditions(this.actor, validateProfile(profile));
       for (const input of root.querySelectorAll('input[name="hitlocation"]')) {
         const row = input.closest('label')?.parentElement;
-        const value = stackFor(profile, input.value, this._calculator.damageType, 1, 1, conditions);
+        const value = stackFor(
+          profile,
+          input.value,
+          this._calculator.damageType,
+          1,
+          1,
+          conditions,
+          1,
+          temporary(this.actor, input.value),
+        );
         if (value && row?.nextElementSibling?.nextElementSibling)
           row.nextElementSibling.nextElementSibling.textContent = String(value.rawDR);
       }

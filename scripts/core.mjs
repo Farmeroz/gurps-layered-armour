@@ -231,6 +231,7 @@ export function stackFor(
   multiplier = 1,
   conditions = {},
   protectionFactor = 1,
+  temporaryDR = 0,
 ) {
   profile = validateProfile(profile);
   const managed = profile.enabled && profile.layers.some((layer) => covers(layer, where));
@@ -247,8 +248,21 @@ export function stackFor(
     throw new Error('Invalid armour protection factor.');
   let exactTotal = 0,
     rawTotal = 0;
-  const rows = profile.layers
-    .map((layer, layerIndex) => ({ layer, layerIndex }))
+  if (!Number.isSafeInteger(temporaryDR)) throw Error('Invalid temporary DR.');
+  let penalty = Math.max(0, -temporaryDR);
+  const sources = profile.layers.map((layer, layerIndex) => ({ layer, layerIndex }));
+  if (temporaryDR > 0)
+    sources.unshift({
+      layer: {
+        ...newLayer([where]),
+        name: 'Temporary DR',
+        kind: 'forcefield',
+        dr: temporaryDR,
+        allLocations: true,
+      },
+      layerIndex: -1,
+    });
+  const rows = sources
     .filter(({ layer }) => layer.enabled && covers(layer, where))
     .map(({ layer, layerIndex }) => {
       const configuredDR = layerDR(layer, where, type);
@@ -256,7 +270,10 @@ export function stackFor(
         layer.resourceId && Object.hasOwn(conditions, layer.resourceId)
           ? conditions[layer.resourceId]
           : null;
-      const dr = conditionedLayerDR(layer, where, type, condition);
+      const available = conditionedLayerDR(layer, where, type, condition);
+      const reduction = Math.min(penalty, available);
+      penalty -= reduction;
+      const dr = available - reduction;
       const effectiveDivisor = hardenedDivisor(divisor, layer.hardened);
       const exact =
         effectiveDivisor === -1 ? 0 : (dr * multiplier * protectionFactor) / effectiveDivisor;
@@ -268,7 +285,7 @@ export function stackFor(
       return {
         layerKey: `layer:${layerIndex}`,
         layerIndex,
-        name: layer.name,
+        name: reduction ? layer.name + ' (temporary -' + reduction + ' DR)' : layer.name,
         kind: layer.kind,
         flexible: layer.flexible,
         hardened: layer.hardened,
